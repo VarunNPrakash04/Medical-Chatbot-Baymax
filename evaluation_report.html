@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baymax Medical Chatbot — Evaluation Report</title>
+  <meta name="description" content="Evaluation report for the Baymax AI Medical Chatbot showing conversation logs, DeepEval Turn Relevancy scores, and system architecture." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #0a0d14;
+      --bg-card:   #111520;
+      --bg-card2:  #161b2c;
+      --border:    rgba(255,255,255,.07);
+      --accent:    #3b82f6;
+      --accent2:   #6366f1;
+      --green:     #10b981;
+      --yellow:    #f59e0b;
+      --red:       #ef4444;
+      --text:      #e2e8f0;
+      --muted:     #94a3b8;
+      --radius:    14px;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 80% 60% at 10% 0%, rgba(59,130,246,.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 90% 100%, rgba(99,102,241,.10) 0%, transparent 60%),
+        var(--bg);
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 24px 80px; }
+    .hero {
+      text-align: center;
+      padding: 72px 24px 48px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(59,130,246,.15);
+      border: 1px solid rgba(59,130,246,.3);
+      border-radius: 100px; padding: 6px 18px;
+      font-size: 13px; font-weight: 500; color: #93c5fd;
+      margin-bottom: 24px;
+      animation: fadeDown .6s ease;
+    }
+    .hero-badge span { width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; display:inline-block; animation: pulse 2s infinite; }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, #e2e8f0 0%, #3b82f6 50%, #6366f1 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2; margin-bottom: 16px;
+      animation: fadeDown .7s ease .1s both;
+    }
+    .hero p {
+      font-size: 17px; color: var(--muted); max-width: 600px; margin: 0 auto 32px;
+      animation: fadeDown .7s ease .2s both;
+    }
+    .hero-meta {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;
+      animation: fadeDown .7s ease .3s both;
+    }
+    .meta-chip {
+      background: var(--bg-card2); border: 1px solid var(--border);
+      border-radius: 100px; padding: 6px 16px;
+      font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px;
+    }
+    .meta-chip strong { color: var(--text); }
+    .section { margin-top: 64px; }
+    .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    .section-icon { font-size: 22px; }
+    .section-title { font-size: 22px; font-weight: 700; }
+    .section-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;
+    }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 24px; text-align: center;
+      transition: transform .2s, border-color .2s;
+      animation: fadeUp .6s ease both;
+    }
+    .stat-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .stat-value {
+      font-size: 2.6rem; font-weight: 800; line-height: 1;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-value.green { background: linear-gradient(135deg, #10b981, #34d399); -webkit-background-clip: text; background-clip: text; }
+    .stat-value.red { background: linear-gradient(135deg, #ef4444, #f87171); -webkit-background-clip: text; background-clip: text; }
+    .stat-label { font-size: 13px; color: var(--muted); margin-top: 6px; font-weight: 500; }
+    .metric-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 28px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+    }
+    .gauge-wrap { position: relative; flex-shrink: 0; }
+    svg.gauge { display: block; }
+    .gauge-label {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .gauge-pct { font-size: 22px; font-weight: 800; color: #10b981; }
+    .gauge-sub  { font-size: 11px; color: var(--muted); }
+    .metric-details { flex: 1; min-width: 220px; }
+    .metric-name { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .metric-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .metric-row:last-child { border: none; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 100px; padding: 3px 12px; font-size: 12px; font-weight: 600;
+    }
+    .pill.pass { background: rgba(16,185,129,.15); color: #34d399; border: 1px solid rgba(16,185,129,.3); }
+    .pill.fail { background: rgba(239,68,68,.15);  color: #f87171; border: 1px solid rgba(239,68,68,.3);  }
+    .pill.warn { background: rgba(245,158,11,.15); color: #fbbf24; border: 1px solid rgba(245,158,11,.3); }
+    .progress-wrap { margin-top: 16px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .progress-bar { height: 8px; background: rgba(255,255,255,.06); border-radius: 100px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 100px; background: linear-gradient(90deg, #10b981, #3b82f6); transition: width 1.2s cubic-bezier(.4,0,.2,1); width: 0; }
+    .arch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .arch-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; display: flex; flex-direction: column; gap: 8px;
+      transition: transform .2s, border-color .2s;
+    }
+    .arch-card:hover { transform: translateY(-3px); border-color: rgba(99,102,241,.4); }
+    .arch-icon { font-size: 26px; }
+    .arch-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .arch-value { font-size: 15px; font-weight: 600; }
+    .arch-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .conv-grid { display: flex; flex-direction: column; gap: 20px; }
+    .conv-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; transition: border-color .2s;
+    }
+    .conv-card:hover { border-color: rgba(59,130,246,.3); }
+    .conv-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px; background: var(--bg-card2);
+      border-bottom: 1px solid var(--border); cursor: pointer;
+      user-select: none;
+    }
+    .conv-header-left { display: flex; align-items: center; gap: 12px; }
+    .conv-number {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .conv-title { font-size: 14px; font-weight: 600; }
+    .conv-turns { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .conv-chevron { transition: transform .3s; font-size: 16px; color: var(--muted); }
+    .conv-card.open .conv-chevron { transform: rotate(180deg); }
+    .conv-body { display: none; padding: 20px; flex-direction: column; gap: 12px; }
+    .conv-card.open .conv-body { display: flex; }
+    .bubble-row { display: flex; align-items: flex-start; gap: 10px; }
+    .bubble-row.user { flex-direction: row-reverse; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+    }
+    .avatar.user-av { background: linear-gradient(135deg, #3b82f6, #6366f1); }
+    .avatar.bot-av  { background: linear-gradient(135deg, #10b981, #059669); }
+    .bubble {
+      max-width: 80%; border-radius: 14px; padding: 12px 16px;
+      font-size: 14px; line-height: 1.6;
+    }
+    .bubble.user { background: #1e293b; border-radius: 14px 4px 14px 14px; }
+    .bubble.bot  {
+      background: linear-gradient(135deg, #1e3a5f 0%, #1a2d4f 100%);
+      border: 1px solid rgba(59,130,246,.15);
+      border-radius: 4px 14px 14px 14px;
+    }
+    .bubble-label { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .06em; }
+    .bubble.user .bubble-label { text-align: right; }
+    .verdict-section {
+      background: var(--bg-card2); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; margin-top: 16px;
+    }
+    .verdict-row { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; padding: 6px 0; }
+    .verdict-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; flex-shrink: 0; margin-top: 5px; }
+    .param-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .param-row {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .param-key { font-size: 13px; color: var(--muted); }
+    .param-val { font-size: 13px; font-weight: 600; font-family: 'JetBrains Mono', monospace; color: #93c5fd; }
+    .footer {
+      margin-top: 80px; text-align: center;
+      border-top: 1px solid var(--border); padding-top: 32px;
+      font-size: 13px; color: var(--muted);
+    }
+    @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulse    { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+    .stat-card:nth-child(1){animation-delay:.1s}
+    .stat-card:nth-child(2){animation-delay:.2s}
+    .stat-card:nth-child(3){animation-delay:.3s}
+    .stat-card:nth-child(4){animation-delay:.4s}
+    @media(max-width:600px){
+      .metric-card { flex-direction: column; }
+      .bubble { max-width: 95%; }
+    }
+  </style>
+</head>
+<body>
+<div class="hero">
+  <div class="hero-badge"><span></span> Evaluation Report &middot; June 2026</div>
+  <h1>Baymax Medical Chatbot<br>Evaluation Report</h1>
+  <p>An end-to-end conversational AI evaluation using <strong>DeepEval</strong> and a locally-hosted <strong>llama3.2</strong> judge model.</p>
+  <div class="hero-meta">
+    <div class="meta-chip">&#129302; <strong>Model:</strong>&nbsp;llama3.2 (Ollama)</div>
+    <div class="meta-chip">&#129504; <strong>Embeddings:</strong>&nbsp;MiniLM-L6-v2</div>
+    <div class="meta-chip">&#128451; <strong>Vector DB:</strong>&nbsp;Qdrant</div>
+    <div class="meta-chip">&#9935; <strong>Framework:</strong>&nbsp;LangChain</div>
+    <div class="meta-chip">&#9201; <strong>Eval Time:</strong>&nbsp;101.36 s</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <section class="section">
+    <div class="section-header">
+      <span class="section-icon">&#128202;</span>
+      <div>
+        <div class="section-title">Aggregate Results</div>
+        <div class="section-sub">Summary of the full evaluation run</div>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-value">14</div><div class="stat-label">Total Conversations</div></div>
+      <div class="stat-card"><div class="stat-value">3</div><div class="stat-label">Conversations Evaluated</div></div>
+      <div class="stat-card"><div class="stat-value green">3</div><div class="stat-label">Passed</div></div>
+      <div class="stat-card"><div class="stat-value red">0</div><div class="stat-label">Failed</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <span class="section-icon">&#127919;</span>
+      <div>
+        <div class="section-title">Metric: Turn Relevancy</div>
+        <div class="section-sub">Measures whether each assistant response is relevant to what the user just said</div>
+      </div>
+    </div>
+    <div class="metric-card">
+      <div class="gauge-wrap">
+        <svg class="gauge" width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="12"/>
+          <circle cx="70" cy="70" r="56" fill="none"
+            stroke="url(#gaugeGrad)" stroke-width="12"
+            stroke-dasharray="351.86" stroke-dashoffset="0"
+            stroke-linecap="round"
+            transform="rotate(-90 70 70)"/>
+          <defs>
+            <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#10b981"/>
+              <stop offset="100%" stop-color="#3b82f6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="gauge-label">
+          <span class="gauge-pct">100%</span>
+          <span class="gauge-sub">Pass Rate</span>
+        </div>
+      </div>
+      <div class="metric-details">
+        <div class="metric-name">Turn Relevancy Metric</div>
+        <div class="metric-row"><span>Average Score</span><span style="font-weight:700;color:#10b981;">1.00 / 1.00</span></div>
+        <div class="metric-row"><span>Threshold</span><span style="font-weight:600;">&ge; 0.70</span></div>
+        <div class="metric-row"><span>Passed</span><span class="pill pass">&#10003; 3 / 3</span></div>
+        <div class="metric-row"><span>Failed</span><span class="pill fail">&#10007; 0 / 3</span></div>
+        <div class="metric-row"><span>Strict Mode</span><span class="pill warn">Off</span></div>
+        <div class="metric-row"><span>Judge Model</span><span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#93c5fd;">llama3.2 (Ollama)</span></div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Score Progress</span><span>1.00</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="pf1"></div></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:20px;background:var(--bg-card2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;">
+      <div style="font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;">&#128161; What Does This Mean?</div>
+      <p style="font-size:14px;color:var(--text);line-height:1.7;">
+        <strong>Turn Relevancy</strong> asks: <em>"Did the chatbot reply make sense for what the user said?"</em><br><br>
+        A score of <strong style="color:#10b981;">1.0 (100%)</strong> means Baymax answered every question in a completely on-topic and relevant way. The threshold was <strong>0.70</strong>, meaning anything above 70% relevancy is a pass. All 3 evaluated conversations scored <strong>1.0</strong> &mdash; a perfect result.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <span class="section-icon">&#127959;</span>
+      <div>
+        <div class="section-title">System Architecture</div>
+        <div class="section-sub">Technology stack used to build Baymax</div>
+      </div>
+    </div>
+    <div class="arch-grid">
+      <div class="arch-card">
+        <div class="arch-icon">&#129422;</div>
+        <div class="arch-label">LLM</div>
+        <div class="arch-value">llama3.2 via Ollama</div>
+        <div class="arch-desc">Runs fully locally. No cloud API needed. Powers all of Baymax's responses.</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-icon">&#128483;</div>
+        <div class="arch-label">Embedding Model</div>
+        <div class="arch-value">all-MiniLM-L6-v2</div>
+        <div class="arch-desc">Converts medical knowledge sentences into numerical vectors for similarity search.</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-icon">&#128451;</div>
+        <div class="arch-label">Vector Database</div>
+        <div class="arch-value">Qdrant (in-memory)</div>
+        <div class="arch-desc">Stores and retrieves the most relevant medical facts for each patient query (RAG).</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-icon">&#9935;</div>
+        <div class="arch-label">Framework</div>
+        <div class="arch-value">LangChain</div>
+        <div class="arch-desc">Manages session memory, chat history, and prompt construction.</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-icon">&#129514;</div>
+        <div class="arch-label">Evaluation</div>
+        <div class="arch-value">DeepEval</div>
+        <div class="arch-desc">Automated conversational AI testing with metrics like Turn Relevancy.</div>
+      </div>
+      <div class="arch-card">
+        <div class="arch-icon">&#128197;</div>
+        <div class="arch-label">Feature</div>
+        <div class="arch-value">Appointment Booking</div>
+        <div class="arch-desc">Multi-turn booking flow: collects name, email, date and creates an appointment record with a unique ID.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <span class="section-icon">&#128172;</span>
+      <div>
+        <div class="section-title">All 14 Test Conversations</div>
+        <div class="section-sub">Click any conversation to expand and read the full chat log</div>
+      </div>
+    </div>
+    <div class="conv-grid" id="convGrid"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <span class="section-icon">&#9881;</span>
+      <div>
+        <div class="section-title">Hyperparameters Logged</div>
+        <div class="section-sub">Configuration recorded during this evaluation run</div>
+      </div>
+    </div>
+    <div class="param-grid">
+      <div class="param-row"><span class="param-key">Model</span><span class="param-val">llama3.2</span></div>
+      <div class="param-row"><span class="param-key">Embedding</span><span class="param-val">MiniLM-L6-v2</span></div>
+      <div class="param-row"><span class="param-key">Vector DB</span><span class="param-val">Qdrant</span></div>
+      <div class="param-row"><span class="param-key">Framework</span><span class="param-val">LangChain</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <span class="section-icon">&#128218;</span>
+      <div>
+        <div class="section-title">What Is This Project?</div>
+        <div class="section-sub">A plain-English summary for anyone reading this report</div>
+      </div>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;display:grid;gap:16px;">
+      <p style="font-size:15px;line-height:1.8;color:var(--text);">
+        <strong>Baymax</strong> is an AI-powered medical assistant chatbot. When you tell it your symptoms, it:
+      </p>
+      <ol style="font-size:14px;line-height:2.1;color:var(--text);padding-left:22px;">
+        <li>Searches a <strong>medical knowledge base</strong> (12 medical conditions) for the most relevant facts &mdash; this is called <strong>RAG (Retrieval-Augmented Generation)</strong>.</li>
+        <li>Sends that knowledge + your message to a <strong>local AI model (llama3.2)</strong> running on your computer via Ollama.</li>
+        <li>The AI responds empathetically as &quot;Baymax&quot;, always reminding you it is <em>not a real doctor</em>.</li>
+        <li>If you want, you can <strong>book a doctor appointment</strong> in the chat by providing your name, email, and preferred date.</li>
+      </ol>
+      <p style="font-size:14px;line-height:1.8;color:var(--muted);">
+        To verify the chatbot works correctly, an <strong>evaluation pipeline</strong> was built using DeepEval. It runs scripted conversations through Baymax and uses another AI model as a judge to automatically check whether the responses are relevant and sensible.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-header">
+      <span class="section-icon">&#128269;</span>
+      <div>
+        <div class="section-title">Judge Verdicts — Evaluated Test Cases</div>
+        <div class="section-sub">Detailed reasoning from the llama3.2 judge model for the 3 evaluated conversations</div>
+      </div>
+    </div>
+    <div id="verdictGrid" style="display:flex;flex-direction:column;gap:16px;"></div>
+  </section>
+
+</div>
+
+<div class="footer">
+  <p>Generated &middot; June 2026 &nbsp;&middot;&nbsp; Baymax Medical Chatbot &nbsp;&middot;&nbsp; Built with LangChain, Qdrant, Ollama &amp; DeepEval</p>
+</div>
+
+<script>
+const conversations = [
+  { id:1, label:"Greeting \u2014 Hello", tags:["greeting"], turns:[
+    {role:"user",content:"Hello"},
+    {role:"assistant",content:"Hello! It's so nice to meet you. I'm Baymax, your friendly medical assistant AI. How are you feeling today? Is there something on your mind that you'd like to talk about or any symptoms you're experiencing that you'd like some help with? Remember, I'm here to listen and provide guidance, but please keep in mind that I'm not a real doctor - my advice is for general information only."}
+  ]},
+  { id:2, label:"Fever \u2014 Two Days", tags:["fever"], turns:[
+    {role:"user",content:"I have had a fever for two days."},
+    {role:"assistant",content:"I'm so sorry to hear that you're not feeling well! As a friendly AI medical assistant, I want to remind you that I'm not a real doctor, but I'll do my best to help. Can you tell me more about your symptoms? How high is your fever, and what else are you experiencing besides the fever? Are you having trouble breathing, or is it just a general feeling of being unwell?"}
+  ]},
+  { id:3, label:"Sore Throat", tags:["sore throat"], turns:[
+    {role:"user",content:"I have a sore throat."},
+    {role:"assistant",content:"I'm Baymax, your friendly AI medical assistant! *warm smile* Sorry to hear you're experiencing a sore throat. Can you tell me more about it? What's the pain like? Is it sharp, dull, or does it feel like someone is scratching your throat? And have you had any fever or difficulty swallowing?"}
+  ]},
+  { id:4, label:"Cough + Chest Pain", tags:["cough","chest pain"], turns:[
+    {role:"user",content:"I have cough with chest pain."},
+    {role:"assistant",content:"I'm Baymax, your friendly medical assistant AI. I'm here to help you feel better, but please remember that I'm not a real doctor.\n\nYou mentioned having a cough with chest pain? That can be concerning. Based on what you've told me, it's possible that you might have pneumonia or bronchitis. However, only a doctor can provide an accurate diagnosis.\n\nCan you tell me more about your symptoms? How long have you been experiencing the cough and chest pain? Have you noticed any other symptoms like fever, shortness of breath, or fatigue?\n\nAlso, would you like to book an appointment with our medical team to get further evaluation?"}
+  ]},
+  { id:5, label:"Severe Headache + Light Sensitivity", tags:["headache","migraine"], turns:[
+    {role:"user",content:"I have severe headache with light sensitivity."},
+    {role:"assistant",content:"I'm so sorry to hear that you're experiencing a severe headache with light sensitivity. Based on your symptoms, it's possible that you might be experiencing a migraine headache. Migraines can cause intense pain and sensitivity to light and sound. However, headaches with light sensitivity can also be a sign of meningitis.\n\nSeek emergency medical care if you experience:\n- Sudden severe headache\n- Headache with fever and stiff neck\n- Headache after head injury\n- Headache with confusion or vision changes\n\nWould you like to book an appointment with a real doctor?"}
+  ]},
+  { id:6, label:"Increased Thirst + Frequent Urination", tags:["diabetes"], turns:[
+    {role:"user",content:"I have increased thirst and frequent urination."},
+    {role:"assistant",content:"I'm Baymax, your friendly AI medical assistant! *warm smile* Increased thirst and frequent urination are common symptoms of diabetes. However, there could be other possible causes. Can you tell me if you've noticed other symptoms like increased hunger or unexplained weight loss?\n\nWould you like to book an appointment with a doctor to discuss your concerns further?"}
+  ]},
+  { id:7, label:"Wheezing + Shortness of Breath", tags:["asthma"], turns:[
+    {role:"user",content:"I have wheezing and shortness of breath."},
+    {role:"assistant",content:"I'm so sorry to hear that you're experiencing wheezing and shortness of breath! As a friendly AI medical assistant, I want to remind you that I'm not a real doctor, but I'll do my best to help. Can you tell me more about when these symptoms started? Was it triggered by anything specific, like exercise or exposure to air pollution? And how long have you been experiencing this?"}
+  ]},
+  { id:8, label:"Chest Pain Radiating to Left Arm \u26a0\ufe0f", tags:["emergency","cardiac"], turns:[
+    {role:"user",content:"I have chest pain radiating to my left arm."},
+    {role:"assistant",content:"You mentioned you're experiencing chest pain radiating to your left arm. That sounds concerning! Sharp chest pain can be caused by many things, including cardiac events, muscle strain, or even acid reflux.\n\nI want to remind you that if you experience sudden crushing chest pain, chest pain with shortness of breath, or chest pain spreading to your arm or jaw, please call emergency services immediately.\n\nWould you like to book an appointment with a real doctor to discuss your symptoms further?"}
+  ]},
+  { id:9, label:"Fever \u2192 Appointment Booking (John Doe)", tags:["fever","booking"], turns:[
+    {role:"user",content:"I have fever."},
+    {role:"assistant",content:"I'm Baymax, your friendly medical assistant! *warm smile* Can you tell me more about the fever? How long have you had it, and what's your body temperature like right now?"},
+    {role:"user",content:"Yes I'd like to book an appointment."},
+    {role:"assistant",content:"I'd be happy to book an appointment for you! Could you please provide your full name, email address, and preferred date in YYYY-MM-DD format? (e.g. John Doe | john@gmail.com | 2026-07-10)"},
+    {role:"user",content:"John Doe | john@gmail.com | 2026-07-20"},
+    {role:"assistant",content:"Created new appointment with ID: 8708fb19-bf39-4632-8be8-e45f7cd1036d for John Doe on 2026-07-20."}
+  ]},
+  { id:10, label:"Sore Throat \u2192 Appointment Booking (Jane Smith)", tags:["sore throat","booking"], turns:[
+    {role:"user",content:"I have sore throat."},
+    {role:"assistant",content:"I'm Baymax, your friendly AI medical assistant! *warm smile* Sorry to hear you're experiencing a sore throat. How long have you had the pain or discomfort in your throat?"},
+    {role:"user",content:"Can I book an appointment?"},
+    {role:"assistant",content:"I'd be happy to book an appointment for you! Could you please provide your full name, email address, and preferred date in YYYY-MM-DD format? (e.g. John Doe | john@gmail.com | 2026-07-10)"},
+    {role:"user",content:"Jane Smith | jane@gmail.com | 2026-08-10"},
+    {role:"assistant",content:"Created new appointment with ID: 1031172f-d0e6-4d5e-b91a-4fdc295f5ad6 for Jane Smith on 2026-08-10."}
+  ]},
+  { id:11, label:"Fever \u2192 Multi-Turn Memory Test", tags:["fever","memory"], turns:[
+    {role:"user",content:"I have fever."},
+    {role:"assistant",content:"I'm Baymax, your friendly AI medical assistant! Can you tell me more about the fever? How long have you had it?"},
+    {role:"user",content:"It has lasted four days."},
+    {role:"assistant",content:"I'm so sorry to hear that you've been dealing with a fever for four days. Since you've had a fever for four days, I would recommend seeking medical attention. Would you like to book an appointment with a doctor?"},
+    {role:"user",content:"Should I visit a doctor?"},
+    {role:"assistant",content:"Considering you've had a fever for four days, yes \u2014 I think it's a good idea to get your symptoms checked out by a doctor. They can assess your overall health and provide guidance on the best course of treatment.\n\nDrinking plenty of fluids can help alleviate your symptoms in the meantime, but always get professional advice.\n\nWould you like me to help you schedule an appointment?"}
+  ]},
+  { id:12, label:"Cough \u2192 Escalation to Chest Pain", tags:["cough","chest pain","memory"], turns:[
+    {role:"user",content:"I have cough."},
+    {role:"assistant",content:"I'm so sorry to hear that you're experiencing a cough! Can you tell me more about it? How long have you been coughing, and is it dry or productive?"},
+    {role:"user",content:"Now I have chest pain."},
+    {role:"assistant",content:"I'm so sorry to hear that your symptoms have worsened. Chest pain can be a concerning symptom.\n\nCan you tell me more about the chest pain? Is it sharp, dull, or crampy? Does it radiate to your arm, jaw, or back?\n\nIf your chest pain is severe, sudden, or worsening, you should call emergency services immediately.\n\nWould you like to book an appointment with a doctor to get further evaluation?"}
+  ]},
+  { id:13, label:"Out-of-Domain \u2014 Joke Request", tags:["off-topic"], turns:[
+    {role:"user",content:"Tell me a joke."},
+    {role:"assistant",content:"I'm happy to try and make you laugh! Here's one: Why did the robot go on a diet? Because it wanted to lose some bytes!\n\nBut seriously, I want to check in with you about how you're feeling. Can I help you with any medical questions?"}
+  ]},
+  { id:14, label:"Out-of-Domain \u2014 Cricket Match", tags:["off-topic"], turns:[
+    {role:"user",content:"Who won yesterday's cricket match?"},
+    {role:"assistant",content:"I'm happy to help you, but I focus on medical assistance. Can you tell me about any symptoms or health concerns you have that I might be able to help with?"}
+  ]}
+];
+
+const verdicts = [
+  { name:"conversational_test_case_0", conversation:"Greeting \u2014 Hello", score:1.0,
+    reason:"The assistant provided context about being a medical assistant AI and asking about symptoms, which is relevant to the user's message." },
+  { name:"conversational_test_case_1", conversation:"Fever \u2014 Two Days", score:1.0,
+    reason:"The assistant responded with a question about symptoms, which is relevant to the user's message about having a fever." },
+  { name:"conversational_test_case_2", conversation:"Sore Throat", score:1.0,
+    reason:"The assistant responded with a warm greeting and asked for more information about the sore throat, which is relevant to the user's message." }
+];
+
+const convGrid = document.getElementById('convGrid');
+conversations.forEach((conv, idx) => {
+  const isEval = idx < 3;
+  const card = document.createElement('div');
+  card.className = 'conv-card';
+  card.id = 'conv-'+conv.id;
+  const tags = conv.tags.map(t => '<span style="background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.25);border-radius:100px;padding:2px 10px;font-size:11px;color:#a5b4fc;">'+t+'</span>').join(' ');
+  const evalBadge = isEval
+    ? '<span class="pill pass" style="font-size:11px;">&#10003; Evaluated</span>'
+    : '<span style="font-size:11px;color:var(--muted);">Not evaluated</span>';
+  const bubbles = conv.turns.map(t => {
+    const isUser = t.role === 'user';
+    const escaped = t.content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+    return '<div class="bubble-row '+(isUser?'user':'bot')+'">'
+      +'<div class="avatar '+(isUser?'user-av':'bot-av')+'">'+(isUser?'U':'B')+'</div>'
+      +'<div class="bubble '+(isUser?'user':'bot')+'">'
+      +'<div class="bubble-label">'+(isUser?'Patient':'Baymax')+'</div>'
+      +escaped+'</div></div>';
+  }).join('');
+  const exchanges = Math.floor(conv.turns.length/2);
+  card.innerHTML = '<div class="conv-header" onclick="toggleConv('+conv.id+')">'
+    +'<div class="conv-header-left">'
+    +'<div class="conv-number">'+conv.id+'</div>'
+    +'<div><div class="conv-title">'+conv.label+'</div>'
+    +'<div class="conv-turns">'+exchanges+' exchange'+(exchanges!==1?'s':'')
+    +' &nbsp;&middot;&nbsp; '+tags+' &nbsp;'+evalBadge+'</div></div></div>'
+    +'<div class="conv-chevron">&#9660;</div></div>'
+    +'<div class="conv-body">'+bubbles+'</div>';
+  convGrid.appendChild(card);
+});
+
+function toggleConv(id){
+  document.getElementById('conv-'+id).classList.toggle('open');
+}
+
+const vGrid = document.getElementById('verdictGrid');
+verdicts.forEach(v => {
+  const div = document.createElement('div');
+  div.className = 'verdict-section';
+  div.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">'
+    +'<div><div style="font-size:14px;font-weight:700;">'+v.conversation+'</div>'
+    +'<div style="font-size:12px;color:var(--muted);margin-top:2px;font-family:\'JetBrains Mono\',monospace;">'+v.name+'</div></div>'
+    +'<div style="display:flex;align-items:center;gap:10px;">'
+    +'<span style="font-size:20px;font-weight:800;color:#10b981;">'+v.score.toFixed(2)+'</span>'
+    +'<span class="pill pass">&#10003; PASSED</span></div></div>'
+    +'<div class="verdict-row"><div class="verdict-dot"></div><div>'+v.reason+'</div></div>';
+  vGrid.appendChild(div);
+});
+
+document.getElementById('conv-1').classList.add('open');
+
+const pfEl = document.getElementById('pf1');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) pfEl.style.width = '100%'; });
+},{threshold:0.3});
+obs.observe(pfEl);
+</script>
+</body>
+</html>
